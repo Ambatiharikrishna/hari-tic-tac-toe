@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tic Tac Toe</title>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#111111">
+<link rel="icon" href="/icon.svg">
+<script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+<style>
+body{font-family:Arial;text-align:center;background:#111;color:white}
+#board{display:grid;grid-template-columns:repeat(3,90px);gap:8px;justify-content:center;margin:20px}
+.cell{width:90px;height:90px;font-size:45px;background:#222;color:white;border:2px solid #555;border-radius:10px;font-weight:bold}
+.x{color:#00d4ff}
+.o{color:#ff9500}
+.win{background:#1db954 !important;color:white !important}
+#chat{height:150px;overflow:auto;background:#222;margin:10px;padding:10px;text-align:left}
+input{padding:10px;width:65%}
+button{padding:10px}
+</style>
+</head>
+<body>
+<h2>Tic Tac Toe</h2>
+<h3 id="role">Connecting...</h3>
+<h3 id="score">X: 0 | O: 0 | Draw: 0</h3>
+<h3 id="turn">X turn</h3>
+<div id="board"></div>
+<button onclick="resetGame()">Reset</button>
+<div id="chat"></div>
+<input id="msg" placeholder="Message type chey">
+<button onclick="sendChat()">Send</button>
+
+<script>
+const socket = io();
+let myRole = "";
+let myName = prompt("Nee peru enti?") || "Player";
+let names = {};
+let current = "X";
+let board = Array(9).fill("");
+let score = {X:0, O:0, Draw:0};
+
+function nameOf(r){ return names[r] || r; }
+function updateScore(){
+  document.getElementById("score").innerText =
+    nameOf("X")+" (X): "+score.X+" | "+nameOf("O")+" (O): "+score.O+" | Draw: "+score.Draw;
+}
+function updateTurn(){
+  document.getElementById("turn").innerText = nameOf(current)+" turn";
+}
+
+socket.on("role", r => {
+  myRole = r;
+  document.getElementById("role").innerText = myName + ", nuvvu: " + r;
+  socket.emit("name", myName);
+});
+socket.on("names", n => { names = n; updateScore(); if(!checkWinner()) updateTurn(); });
+
+const boardDiv = document.getElementById("board");
+for(let i=0;i<9;i++){
+  let b=document.createElement("button");
+  b.className="cell";
+  b.onclick=()=>move(i,true);
+  boardDiv.appendChild(b);
+}
+
+function move(i, mine){
+  if(board[i] || checkWinner()) return;
+  if(mine && myRole !== current){
+    alert("Nee turn kaadu, nuvvu " + myRole);
+    return;
+  }
+  board[i]=current;
+  boardDiv.children[i].innerText=current;
+  boardDiv.children[i].classList.add(current.toLowerCase());
+  if(mine) socket.emit("move", i);
+  let w=checkWinner();
+  if(w){
+    score[w]++;
+    updateScore();
+    document.getElementById("turn").innerText = w==="Draw" ? "Draw!" : nameOf(w)+" gelichadu! 🏆";
+    let line = winningLine();
+    if(line) line.forEach(j => boardDiv.children[j].classList.add("win"));
+  } else {
+    current = current==="X" ? "O" : "X";
+    updateTurn();
+  }
+}
+socket.on("move", i => move(i,false));
+
+function winningLine(){
+  const lines=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  for(let l of lines){
+    if(board[l[0]] && board[l[0]]===board[l[1]] && board[l[1]]===board[l[2]]) return l;
+  }
+  return null;
+}
+function checkWinner(){
+  let l = winningLine();
+  if(l) return board[l[0]];
+  return board.includes("") ? null : "Draw";
+}
+
+function clearBoard(){
+  board = Array(9).fill("");
+  current = "X";
+  for(let i=0;i<9;i++){
+    boardDiv.children[i].innerText = "";
+    boardDiv.children[i].className = "cell";
+  }
+  updateTurn();
+}
+function resetGame(){ clearBoard(); socket.emit("reset"); }
+socket.on("reset", clearBoard);
+
+function sendChat(){
+  let m=document.getElementById("msg").value;
+  if(!m) return;
+  addChat(myName+": "+m);
+  socket.emit("chat", myName+": "+m);
+  document.getElementById("msg").value="";
+}
+socket.on("chat", m => addChat(m));
+function addChat(m){
+  let c=document.getElementById("chat");
+  c.innerHTML += m+"<br>";
+  c.scrollTop=c.scrollHeight;
+}
+</script>
+</body>
+</html>

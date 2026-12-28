@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<rect width="512" height="512" rx="90" fill="#111111"/>
+<text x="130" y="300" font-size="260" font-family="Arial" font-weight="bold" fill="#00d4ff">X</text>
+<text x="270" y="430" font-size="200" font-family="Arial" font-weight="bold" fill="#ff9500">O</text>
+</svg>

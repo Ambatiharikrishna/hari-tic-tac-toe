@@ -1,0 +1,14 @@
+{
+  "name": "Hari Tic Tac Toe",
+  "short_name": "TicTacToe",
+  "description": "Play Tic Tac Toe online with friends",
+  "id": "/",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#111111",
+  "theme_color": "#111111",
+  "icons": [
+    {"src": "/icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}
+  ]
+}
